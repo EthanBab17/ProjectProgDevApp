@@ -3,6 +3,9 @@ import tkinter as tk
 from PIL import Image
 from engine import Engine
 import random
+import pandas as pd
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+import matplotlib.pyplot as plt
 from assets import Assets
 
 
@@ -12,6 +15,12 @@ class CasinoView(ctk.CTkFrame):
         self.controller = controller
         self.engine = engine
         self.pack(fill="both", expand=True)
+        self.slot_machine_play = 0
+        self.winning_slot_machine = 0
+        self.roulette_play = 0
+        self.winning_roulette = 0
+        self.craps_play = 0
+        self.winning_craps = 0
         self.casino_frames = {}
         self.assets = Assets("Assets")
         self.create_selecter()
@@ -63,6 +72,10 @@ class CasinoView(ctk.CTkFrame):
                 Image.open(self.assets.getAssetPath("SlotMachine.png")),
                 size=(180, 180),
             )
+            craps_pic = ctk.CTkImage(
+                Image.open(self.assets.getAssetPath("dice.png")),
+                size=(180, 180),
+            )
         except:
             wheel_pic = slot_pic = None
 
@@ -89,7 +102,7 @@ class CasinoView(ctk.CTkFrame):
         )
         self.btn_wheel.grid(row=0, column=0, padx=6, pady=(0, 8))
 
-        self.btn_market = ctk.CTkButton(
+        self.btn_slot_machine = ctk.CTkButton(
             games_frame,
             text="PySlots™",
             width=240,
@@ -102,7 +115,37 @@ class CasinoView(ctk.CTkFrame):
             compound="top",
             command=self.open_slot_machine,
         )
-        self.btn_market.grid(row=0, column=1, padx=6, pady=(0, 8))
+        self.btn_slot_machine.grid(row=0, column=1, padx=6, pady=(0, 8))
+
+        self.btn_craps = ctk.CTkButton(
+                    games_frame,
+                    text="PyCraps™",
+                    width=240,
+                    height=225,
+                    fg_color="#181a20",
+                    hover_color="#2b313a",
+                    text_color="#eaecef",
+                    corner_radius=8,
+                    image=craps_pic,
+                    compound="top",
+                    command=self.open_craps,
+                )
+        self.btn_craps.grid(row=0, column=2, padx=6, pady=(0, 8))
+
+        self.btn_stats = ctk.CTkButton(
+                    games_frame,
+                    text="Addiction™",
+                    width=240,
+                    height=225,
+                    fg_color="#181a20",
+                    hover_color="#2b313a",
+                    text_color="#eaecef",
+                    corner_radius=8,
+                    image=craps_pic,
+                    compound="top",
+                    command=self.open_stat,
+                )
+        self.btn_stats.grid(row=2, column=2, padx=6, pady=(0, 8))
 
         ctk.CTkLabel(
             games_frame,
@@ -124,19 +167,41 @@ class CasinoView(ctk.CTkFrame):
             wraplength=230,
             justify="center",
         ).grid(row=1, column=1, padx=6, sticky="n")
+        ctk.CTkLabel(
+            games_frame,
+            text="Activez notre technologie cubique d'investissements personnalisée de précision de renommée mondiale "
+            "et découvrez les nombreuses possibilités offertes par son design innovant et dynamique.",
+            text_color="#848e9c",
+            font=("Arial", 13),
+            width=240,
+            wraplength=230,
+            justify="center",
+                ).grid(row=1, column=2, padx=6, sticky="n")
 
         """ Initialisation SlotMachine arrière-plan """
         self.roulette_view = Roulette(
-            self.container_casino, self.engine, back_callback=self.return_menu
+            self.container_casino, self.engine, self, back_callback=self.return_menu
         )
         self.roulette_view.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.roulette_view.lower()
 
         self.slot_view = SlotMachine(
-            self.container_casino, self.engine, back_callback=self.return_menu
+            self.container_casino, self.engine, self, back_callback=self.return_menu
         )
         self.slot_view.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.slot_view.lower()
+
+        self.craps_view = Craps(
+            self.container_casino, self.engine, self, back_callback=self.return_menu
+        )
+        self.craps_view.place(relx=0, rely=0, relwidth=1, relheight=1)
+        self.craps_view.lower()
+
+        self.stat_view = stat_of_addiction(
+            self.container_casino, self.engine, self, back_callback=self.return_menu
+        )
+        self.stat_view.place(relx=0, rely=0, relwidth=1, relheight=1)
+        self.stat_view.lower()
 
     def actualize(self):
         self.roulette_view.update_cash_display()
@@ -150,6 +215,13 @@ class CasinoView(ctk.CTkFrame):
         """Machine à sous premier plan"""
         self.slot_view.show()
 
+    def open_craps(self):
+        """Craps premier plan"""
+        self.craps_view.show()
+
+    def open_stat(self):
+        self.stat_view.show()
+
     def return_menu(self):
         """Casino premier plan"""
         self.actualize()
@@ -157,9 +229,10 @@ class CasinoView(ctk.CTkFrame):
 
 
 class Roulette(ctk.CTkFrame):
-    def __init__(self, master, engine, back_callback=None):
+    def __init__(self, master, engine, casino_view:CasinoView, back_callback=None):
         super().__init__(master, fg_color="#0b0e11")
         self.engine = engine
+        self.casino_view = casino_view
 
         self.assets = Assets("Assets")
 
@@ -359,6 +432,7 @@ class Roulette(ctk.CTkFrame):
             self.spinning = False
 
     def afficher_resultat_final(self, color, number):
+        self.casino_view.roulette_play += 1 
         text_color = (
             "red" if color == "Rouge" else ("green" if color == "Vert" else "white")
         )
@@ -370,6 +444,7 @@ class Roulette(ctk.CTkFrame):
         player_cash = self.engine.database.getPath(f"cash:{self.engine.username}")
 
         if color == choix_utilisateur:
+            self.casino_view.winning_roulette += 1
             if color == "Vert":
                 winnings = self.current_bet * 36
                 player_cash += winnings
@@ -393,16 +468,17 @@ class Roulette(ctk.CTkFrame):
 
 
 class SlotMachine(ctk.CTkFrame):
-    def __init__(self, master, engine, back_callback=None):
+    def __init__(self, master, engine, casino_view:CasinoView, back_callback=None):
         super().__init__(master, fg_color="#0b0e11")
         self.engine = engine
         self.machine_running = False
         self.curr = 1
         self.back_callback = back_callback
+        self.casino_view = casino_view
 
         self.assets = Assets("Assets")
 
-        img_list = [
+        self.img_list = [
             "7.png",
             "black-hole.png",
             "cherries.png",
@@ -414,7 +490,7 @@ class SlotMachine(ctk.CTkFrame):
             "honeycomb.png",
         ]
 
-        self.image_paths = self.assets.getAssetPathList(img_list)
+        self.image_paths = self.assets.getAssetPathList(self.img_list)
 
         self.loaded_images = []
         for path in self.image_paths:
@@ -514,6 +590,12 @@ class SlotMachine(ctk.CTkFrame):
         )
         self.spin_button.pack(pady=(0, 20))
 
+        self.ammount_entry = ctk.CTkEntry(
+            machine_card,
+        )
+        self.ammount_entry.pack(pady=(0,20))
+        self.ammount_entry.insert(0,"1000000000")
+
         self.lbl_result = ctk.CTkLabel(self, text="", font=("Arial", 28, "bold"))
         self.lbl_result.pack(pady=10)
 
@@ -548,11 +630,11 @@ class SlotMachine(ctk.CTkFrame):
             return
 
         player_cash = self.engine.database.getPath(f"cash:{self.engine.username}")
-        if 100 > player_cash:
+        if int(self.ammount_entry.get()) > player_cash:
             self.lbl_result.configure(text="Pas assez d'argent !", text_color="orange")
             return
 
-        player_cash -= 100
+        player_cash -= int(self.ammount_entry.get())
         self.engine.database.setPath(f"cash:{self.engine.username}", player_cash)
         self.update_cash_display(player_cash)
 
@@ -619,13 +701,15 @@ class SlotMachine(ctk.CTkFrame):
             self.verify_victory()
 
     def verify_victory(self):
+        self.casino_view.slot_machine_play += 1
         if self.index_final_1 == self.index_final_2 == self.index_final_3:
+            self.casino_view.winning_slot_machine += 1
             self.result_label.configure(
                 text="JACKPOT!",
                 text_color="#0ecb81",
             )
             player_prize = self.engine.database.getPath(f"cash:{self.engine.username}")
-            player_prize += 1000
+            player_prize += int(self.ammount_entry.get()) * (len(self.img_list)**2 - 1)
             self.engine.database.setPath(f"cash:{self.engine.username}", player_prize)
             self.update_cash_display(player_prize)
         else:
@@ -635,3 +719,201 @@ class SlotMachine(ctk.CTkFrame):
             )
         self.machine_running = False
         self.curr = 1
+
+class Craps(ctk.CTkFrame):
+    def __init__(self, master, engine, casino_view:CasinoView, back_callback=None):
+        super().__init__(master, fg_color="#0b0e11")
+        self.engine = engine
+        self.casino_view = casino_view
+
+        self.assets = Assets("Assets")
+    
+        if back_callback:
+            self.btn_back = ctk.CTkButton(
+                self,
+                text="Retour Casino",
+                command=back_callback,
+                width=120,
+                height=35,
+                fg_color="gray30",
+                hover_color="gray40",
+            )
+            self.btn_back.place(x=20, y=20)
+
+        cash_bar = ctk.CTkFrame(self, fg_color="#181a20", corner_radius=8)
+        cash_bar.pack(side="bottom", fill="x", padx=24, pady=(8, 16))
+        self.user_cash = ctk.CTkLabel(
+            cash_bar,
+            text="",
+            font=("Arial", 18, "bold"),
+            text_color="#0ecb81",
+        )
+        self.user_cash.pack(pady=10)
+        self.update_cash_display()
+
+    def show(self):
+        self.update_cash_display()
+        self.tkraise()
+
+    def update_cash_display(self, cash=None):
+        """Met à jour l'affichage du solde en temps réel"""
+        if cash is None:
+            cash = self.engine.database.getPath(f"cash:{self.engine.username}")
+        self.user_cash.configure(text=f"⭐ {cash} $ ⭐")
+        self.update_idletasks()
+
+class stat_of_addiction(ctk.CTkFrame):
+    def __init__(self, master, engine, casino_view:CasinoView, back_callback=None):
+        super().__init__(master, fg_color="#0b0e11")
+        self.engine = engine
+        self.casino_view = casino_view
+
+        if back_callback:
+            self.btn_back = ctk.CTkButton(
+            self,
+            text="Retour Casino",
+            command=back_callback,
+            width=120,
+            height=35,
+            fg_color="gray30",
+            hover_color="gray40",
+            )
+            self.btn_back.place(x=20, y=20)
+
+        self.figs = {}
+        self.axes = {}
+        self.canvases = {}
+        
+        self._init_graphs()
+        self.refresh_graph()
+
+    def _init_graphs(self):
+        for col in range(4):
+            self.grid_columnconfigure(col, weight=1)
+
+        games = self._get_games_stats()
+        num_donut_rows = max(1, (len(games) + 1) // 2)   
+
+        self.fig_games, self.ax_games = plt.subplots(figsize=(6, 4), facecolor="#0b0e11")
+        self.canvas_games = FigureCanvasTkAgg(self.fig_games, master=self)
+        #self.canvas_games.get_tk_widget().pack(
+        #    side="left", expand=True, padx=20, pady=(60, 20)
+        #)
+        self.canvas_games.get_tk_widget().grid(row=0, column=0, rowspan=num_donut_rows, columnspan=2, padx=(20, 10), pady=(70, 15), sticky="nsew")
+
+        for idx, game in enumerate(games):
+            key = game["key"]
+            row = idx // 2
+            col = 2 + (idx % 2)
+
+            fig, ax = plt.subplots(figsize=(3.5, 3.0), facecolor="#0b0e11")
+            canvas = FigureCanvasTkAgg(fig, master=self)
+            top_pad = 60 if row == 0 else 10
+            canvas.get_tk_widget().grid(
+                row=row,
+                column=col,
+                padx=10,
+                pady=(top_pad, 15),
+                sticky="nsew",
+            )
+
+            self.figs[key] = fig
+            self.axes[key] = ax
+            self.canvases[key] = canvas
+
+    def graph_of_play(self):
+        game_name = ["Roulette", "Machine à sous", "Craps"]
+        played_game = [
+            self.casino_view.roulette_play,
+            self.casino_view.slot_machine_play,
+            self.casino_view.craps_play,
+        ]
+
+        self.ax_games.clear()
+        self.ax_games.set_facecolor("#0b0e11")
+        self.ax_games.bar(game_name, played_game, color=("#a30fed", "#3b0fed", "#0f82ed"))
+        self.ax_games.set_title("Nombre de parties lancées", color="white")
+        self.ax_games.set_xlabel("Jeux", color="white")
+        self.ax_games.tick_params(colors="white")
+        self.canvas_games.draw()
+
+    def _get_games_stats(self):
+        return [
+            {
+                "key": "roulette",
+                "label": "Roulette",
+                "plays": self.casino_view.roulette_play,
+                "wins": self.casino_view.winning_roulette,
+            },
+            {
+                "key": "slot_machine",
+                "label": "Machine à sous",
+                "plays": self.casino_view.slot_machine_play,
+                "wins": self.casino_view.winning_slot_machine,
+            },
+            {
+                "key": "craps",
+                "label": "Craps",
+                "plays": self.casino_view.craps_play,
+                "wins": self.casino_view.winning_craps,
+            },
+        ]
+
+    def graph_of_win(self):
+        for game in self._get_games_stats():
+            key = game["key"]
+            label = game["label"]
+            plays = max(0, game["plays"])
+            wins = max(0, game["wins"])
+            losses = max(0, plays - wins)
+
+            ax = self.axes[key]
+            canvas = self.canvases[key]
+
+            ax.clear()
+            ax.set_facecolor("#0b0e11")
+
+            if plays == 0:
+                ax.pie(
+                    [1],
+                    wedgeprops={"width": 0.4},
+                    colors=["#525457"],
+                )
+                ax.text(
+                    0,
+                    0,
+                    "Aucune partie",
+                    ha="center",
+                    va="center",
+                    color="white",
+                    fontsize=10,
+                    fontweight="bold",
+                )
+            else:
+                game_won = pd.Series([losses, wins], index=["Perdu", "Gagné"])
+                ax.pie(
+                    game_won,
+                    labels=game_won.index,
+                    autopct="%1.0f%%",
+                    startangle=90,
+                    wedgeprops={"width": 0.4},
+                    colors=("#ed0f0f", "#1eed0f"),
+                    textprops={"color": "white"},
+                    pctdistance=0.8,
+                )
+
+            ax.set_title(f"{label} — Gagné / Perdu", color="white")
+            ax.set_xlabel(label, color="white")
+            ax.tick_params(colors="white")
+            canvas.draw()
+
+
+
+
+    def refresh_graph(self):
+        self.graph_of_play()
+        self.graph_of_win()
+
+    def show(self):
+        self.refresh_graph()
+        self.tkraise()

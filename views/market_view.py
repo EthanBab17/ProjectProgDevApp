@@ -4,6 +4,8 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.patches import Rectangle
 import matplotlib.pyplot as plt
 from engine import Engine
+from PIL import Image, ImageTk
+from assets import Assets
 
 
 class MarketView(ctk.CTkFrame):
@@ -14,6 +16,7 @@ class MarketView(ctk.CTkFrame):
         self.engine = engine
         self._last_displayed_event = None
 
+        self.assets = Assets("Assets")
 
         self.current_stock = list(self.engine.market.stocks.values())[
             0
