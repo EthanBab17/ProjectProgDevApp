@@ -4,10 +4,12 @@ from PIL import Image
 from engine import Engine
 from casino_games.black_jack import BlackJack
 from casino_games.craps import Craps
+from casino_games.head_or_tail import Head_or_tail
 from casino_games.roulette import Roulette
 from casino_games.slot_machine import SlotMachine
 import random
 import pandas as pd
+import csv
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import matplotlib.pyplot as plt
 from assets import Assets
@@ -25,6 +27,11 @@ class CasinoView(ctk.CTkFrame):
         self.winning_roulette = 0
         self.craps_play = 0
         self.winning_craps = 0
+        self.black_jack_play = 0
+        self.winning_black_jack = 0
+        self.head_or_tail_play = 0
+        self.winning_head_or_tail = 0
+
         self.casino_frames = {}
         self.assets = Assets("Assets")
         self.create_selecter()
@@ -84,8 +91,16 @@ class CasinoView(ctk.CTkFrame):
                 Image.open(self.assets.getAssetPath("poker-cards.png")),
                 size=(180, 180),
             )
+            coin_pic = ctk.CTkImage(
+                Image.open(self.assets.getAssetPath("coin.png")),
+                size=(180, 180),
+            )
+            addiction_pic = ctk.CTkImage(
+                Image.open(self.assets.getAssetPath("casino.png")),
+                size=(180, 180),
+            )
         except:
-            wheel_pic = slot_pic = None
+            wheel_pic = slot_pic = craps_pic = card_pic = coin_pic = None
 
         games_frame = ctk.CTkFrame(self.menu_casino, fg_color="transparent")
         games_frame.grid(
@@ -140,7 +155,7 @@ class CasinoView(ctk.CTkFrame):
                 )
         self.btn_craps.grid(row=0, column=2, padx=6, pady=(0, 8))
 
-        self.btn_craps = ctk.CTkButton(
+        self.btn_black_jack = ctk.CTkButton(
                     games_frame,
                     text="PyJack™",
                     width=240,
@@ -153,7 +168,22 @@ class CasinoView(ctk.CTkFrame):
                     compound="top",
                     command=self.open_black_jack,
                 )
-        self.btn_craps.grid(row=0, column=3, padx=6, pady=(0, 8))
+        self.btn_black_jack.grid(row=0, column=3, padx=6, pady=(0, 8))
+
+        self.btn_head_or_tail = ctk.CTkButton(
+                    games_frame,
+                    text="PyTail™",
+                    width=240,
+                    height=225,
+                    fg_color="#181a20",
+                    hover_color="#2b313a",
+                    text_color="#eaecef",
+                    corner_radius=8,
+                    image=coin_pic,
+                    compound="top",
+                    command=self.open_head_or_tail,
+                )
+        self.btn_head_or_tail.grid(row=0, column=4, padx=6, pady=(0, 8))
 
         self.btn_stats = ctk.CTkButton(
                     games_frame,
@@ -164,11 +194,11 @@ class CasinoView(ctk.CTkFrame):
                     hover_color="#2b313a",
                     text_color="#eaecef",
                     corner_radius=8,
-                    image=craps_pic,
+                    image=addiction_pic,
                     compound="top",
                     command=self.open_stat,
                 )
-        self.btn_stats.grid(row=2, column=2, padx=6, pady=(0, 8))
+        self.btn_stats.grid(row=2, column=5, padx=6, pady=(0, 8))
 
         ctk.CTkLabel(
             games_frame,
@@ -205,13 +235,25 @@ class CasinoView(ctk.CTkFrame):
 
         ctk.CTkLabel(
             games_frame,
-            text="Découvrez PyJack™, une simulation du jeu iconique BlackJack, développée par nos experts en cartomancie et maintenue à la fine pointe de la technologie. Avec ses deux couleurs et ses quatre types, notre prototype vous offre 8x10^67 possibilités d'investissements.",
+            text="Découvrez PyJack™, une simulation du jeu iconique BlackJack, développée par nos experts en cartomancie" \
+            " et maintenue à la fine pointe de la technologie. Avec ses deux couleurs et ses quatre types, notre prototype " \
+            "vous offre 8x10^67 possibilités d'investissements.",
             text_color="#848e9c",
             font=("Arial", 13),
             width=240,
             wraplength=230,
             justify="center",
                 ).grid(row=1, column=3, padx=6, sticky="n")
+
+        ctk.CTkLabel(
+            games_frame,
+            text="",
+            text_color="#848e9c",
+            font=("Arial", 13),
+            width=240,
+            wraplength=230,
+            justify="center",
+                ).grid(row=1, column=4, padx=6, sticky="n")
 
         """ Initialisation SlotMachine arrière-plan """
         self.roulette_view = Roulette(
@@ -237,6 +279,12 @@ class CasinoView(ctk.CTkFrame):
         )
         self.black_jack_view.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.black_jack_view.lower()
+
+        self.head_or_tail_view = Head_or_tail(
+            self.container_casino, self.engine, self, back_callback=self.return_menu
+        )
+        self.head_or_tail_view.place(relx=0, rely=0, relwidth=1, relheight=1)
+        self.head_or_tail_view.lower()
 
         self.stat_view = stat_of_addiction(
             self.container_casino, self.engine, self, back_callback=self.return_menu
@@ -264,6 +312,9 @@ class CasinoView(ctk.CTkFrame):
         self.actualize()
         self.black_jack_view.show()
 
+    def open_head_or_tail(self):
+        self.head_or_tail_view.show()
+
     def open_stat(self):
         self.stat_view.show()
 
@@ -278,9 +329,12 @@ class stat_of_addiction(ctk.CTkFrame):
         self.engine = engine
         self.casino_view = casino_view
 
+        header = ctk.CTkFrame(self, fg_color="transparent")
+        header.pack(fill="x", padx=28, pady=(18, 8))
+
         if back_callback:
             self.btn_back = ctk.CTkButton(
-            self,
+            header,
             text="Retour Casino",
             command=back_callback,
             width=120,
@@ -288,7 +342,29 @@ class stat_of_addiction(ctk.CTkFrame):
             fg_color="gray30",
             hover_color="gray40",
             )
-            self.btn_back.place(x=20, y=20)
+            self.btn_back.pack(side="left")
+
+        self.btn_save = ctk.CTkButton(
+            header,
+            text="Sauvegarder",
+            command=self.save,
+            width=120,
+            height=35,
+            fg_color="gray30",
+            hover_color="gray40"
+            )
+        self.btn_save.pack(side="right", padx=10)
+
+        self.btn_load = ctk.CTkButton(
+            header,
+            text="Charger",
+            command=self.load,
+            width=120,
+            height=35,
+            fg_color="gray30",
+            hover_color="gray40"
+            )
+        self.btn_load.pack(side="right", padx=10)
 
         self.figs = {}
         self.axes = {}
@@ -298,18 +374,29 @@ class stat_of_addiction(ctk.CTkFrame):
         self.refresh_graph()
 
     def _init_graphs(self):
+        self.graphs_frame = ctk.CTkFrame(self, fg_color="transparent")
+        self.graphs_frame.pack(fill="both", expand=True, padx=20, pady=(10, 15))
+
         for col in range(4):
-            self.grid_columnconfigure(col, weight=1)
+            self.graphs_frame.grid_columnconfigure(col, weight=1)
 
         games = self._get_games_stats()
-        num_donut_rows = max(1, (len(games) + 1) // 2)   
+        num_donut_rows = max(1, (len(games) + 1) // 2)
+
+        for r in range(num_donut_rows):
+            self.graphs_frame.grid_rowconfigure(r, weight=1)
 
         self.fig_games, self.ax_games = plt.subplots(figsize=(6, 4), facecolor="#0b0e11")
-        self.canvas_games = FigureCanvasTkAgg(self.fig_games, master=self)
-        #self.canvas_games.get_tk_widget().pack(
-        #    side="left", expand=True, padx=20, pady=(60, 20)
-        #)
-        self.canvas_games.get_tk_widget().grid(row=0, column=0, rowspan=num_donut_rows, columnspan=2, padx=(20, 10), pady=(70, 15), sticky="nsew")
+        self.canvas_games = FigureCanvasTkAgg(self.fig_games, master=self.graphs_frame)
+        self.canvas_games.get_tk_widget().grid(
+            row=0,
+            column=0,
+            rowspan=num_donut_rows,
+            columnspan=2,
+            padx=(0, 10),
+            pady=10,
+            sticky="nsew",
+        )
 
         for idx, game in enumerate(games):
             key = game["key"]
@@ -317,13 +404,12 @@ class stat_of_addiction(ctk.CTkFrame):
             col = 2 + (idx % 2)
 
             fig, ax = plt.subplots(figsize=(3.5, 3.0), facecolor="#0b0e11")
-            canvas = FigureCanvasTkAgg(fig, master=self)
-            top_pad = 60 if row == 0 else 10
+            canvas = FigureCanvasTkAgg(fig, master=self.graphs_frame)
             canvas.get_tk_widget().grid(
                 row=row,
                 column=col,
                 padx=10,
-                pady=(top_pad, 15),
+                pady=10,
                 sticky="nsew",
             )
 
@@ -332,16 +418,18 @@ class stat_of_addiction(ctk.CTkFrame):
             self.canvases[key] = canvas
 
     def graph_of_play(self):
-        game_name = ["Roulette", "Machine à sous", "Craps"]
+        game_name = ["Roulette", "Machine à sous", "Craps", "Black Jack","Pile ou Face"]
         played_game = [
             self.casino_view.roulette_play,
             self.casino_view.slot_machine_play,
             self.casino_view.craps_play,
+            self.casino_view.black_jack_play,
+            self.casino_view.head_or_tail_play,
         ]
 
         self.ax_games.clear()
         self.ax_games.set_facecolor("#0b0e11")
-        self.ax_games.bar(game_name, played_game, color=("#a30fed", "#3b0fed", "#0f82ed"))
+        self.ax_games.bar(game_name, played_game, color=("#a30fed", "#3b0fed", "#0f82ed","#0CBAE6","#0CE6E2"))
         self.ax_games.set_title("Nombre de parties lancées", color="white")
         self.ax_games.set_xlabel("Jeux", color="white")
         self.ax_games.tick_params(colors="white")
@@ -366,6 +454,18 @@ class stat_of_addiction(ctk.CTkFrame):
                 "label": "Craps",
                 "plays": self.casino_view.craps_play,
                 "wins": self.casino_view.winning_craps,
+            },
+            {
+                "key": "black_jack",
+                "label": "Black Jack",
+                "plays": self.casino_view.black_jack_play,
+                "wins": self.casino_view.winning_black_jack,
+            },
+            {
+                "key": "head_or_tail",
+                "label": "Pile ou Face",
+                "plays": self.casino_view.head_or_tail_play,
+                "wins": self.casino_view.winning_head_or_tail,
             },
         ]
 
@@ -417,8 +517,84 @@ class stat_of_addiction(ctk.CTkFrame):
             ax.tick_params(colors="white")
             canvas.draw()
 
+    def save(self):
+        cash = self.engine.database.getPath(f"cash:{self.engine.username}")
+        donnees = [
+            ["game","play","win"],
+            ["Black Jack", self.casino_view.black_jack_play, self.casino_view.winning_black_jack],
+            ["Craps", self.casino_view.craps_play, self.casino_view.winning_craps],
+            ["Head or tail",self.casino_view.head_or_tail_play,self.casino_view.winning_head_or_tail],
+            ["Roulette",self.casino_view.roulette_play,self.casino_view.winning_roulette],
+            ["Slot machine",self.casino_view.slot_machine_play,self.casino_view.winning_slot_machine],
+        ]
 
+        with open("utilisateurs.csv", mode="w", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow(["cash",cash])
+            writer.writerows(donnees)
 
+    def load(self):
+        try:
+            with open('utilisateurs.csv', mode="r", newline='') as file:
+                reader = csv.reader(file)
+                rows = [row for row in reader if row]
+        except FileNotFoundError:
+            return
+
+        if not rows:
+            return
+
+        """Récupérer le cash sur la première ligne"""
+        if rows[0][0].lower() == "cash" and len(rows[0]) >= 2:
+            try:
+                saved_cash = int(float(rows[0][1]))
+                self.engine.database.setPath(f"cash:{self.engine.username}", saved_cash)
+            except ValueError:
+                pass
+            game_rows = rows[1:]
+        else:
+            game_rows = rows
+
+        """Correspondance le CSV et les attributs de CasinoView"""
+        game_map = {
+            "black jack": ("black_jack_play", "winning_black_jack"),
+            "craps": ("craps_play", "winning_craps"),
+            "head or tail": ("head_or_tail_play", "winning_head_or_tail"),
+            "roulette": ("roulette_play", "winning_roulette"),
+            "slot machine": ("slot_machine_play", "winning_slot_machine"),
+        }
+
+        for row in game_rows:
+            if len(row) < 3:
+                continue
+            game_name = row[0].strip().lower()
+            if game_name == "game":
+                continue
+            if game_name in game_map:
+                play_attr, win_attr = game_map[game_name]
+                try:
+                    plays = int(float(row[1]))
+                    wins = int(float(row[2]))
+                    setattr(self.casino_view, play_attr, plays)
+                    setattr(self.casino_view, win_attr, wins)
+                except ValueError:
+                    pass
+
+        """Mettre à jour l'affichage du cash dans les jeux et les graphiques"""
+        if hasattr(self.casino_view, "actualize"):
+            self.casino_view.actualize()
+        if hasattr(self.casino_view, "black_jack_view"):
+            self.casino_view.black_jack_view.update_cash_display()
+        if hasattr(self.casino_view, "head_or_tail_view"):
+            self.casino_view.head_or_tail_view.update_cash_display()
+        if hasattr(self.casino_view, "craps_view"):
+            self.casino_view.craps_view.update_cash_display()
+        if hasattr(self.casino_view, "roulette_view"):
+            self.casino_view.roulette_view.update_cash_display()
+        if hasattr(self.casino_view, "slot_view"):
+            self.casino_view.slot_view.update_cash_display()
+
+        self.refresh_graph()
 
     def refresh_graph(self):
         self.graph_of_play()

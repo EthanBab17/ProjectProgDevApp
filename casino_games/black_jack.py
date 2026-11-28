@@ -337,6 +337,7 @@ class BlackJack(ctk.CTkFrame):
         self.victory()
 
     def victory(self):
+        self.casino_view.black_jack_play += 1
         self.player_cash = self.engine.database.getPath(f"cash:{self.engine.username}")
         player_score = self.calculate_hand_value(self.player_hand)
         dealer_score = self.calculate_hand_value(self.dealer_hand)
@@ -354,6 +355,7 @@ class BlackJack(ctk.CTkFrame):
                 text=f"Gagné ! +{winnings} $ ({player_score} contre {dealer_score})",
                 text_color="#0ecb81",
             )
+            self.casino_view.winning_black_jack += 1
         elif player_score < dealer_score:
             self.lbl_status.configure(
                 text=f"Perdu... ({player_score} contre {dealer_score})",
@@ -366,6 +368,7 @@ class BlackJack(ctk.CTkFrame):
                 text=f"Égalité ! Mise rendue ({player_score} partout)",
                 text_color="#eaecef",
             )
+            self.casino_view.winning_black_jack += 1
 
         self.current_bet = 0
         self.update_cash_display(self.player_cash)

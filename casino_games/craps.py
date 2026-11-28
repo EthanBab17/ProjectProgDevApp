@@ -235,7 +235,7 @@ class Craps(ctk.CTkFrame):
             self.temps_2 -= 80
             self.after(80, self.dice_animation_2)
         else:
-            if self.loaded_images:
+            if self.loaded_white_images:
                 self.final_index_2 = random.randint(0, len(self.loaded_white_images) - 1)
                 self.reel_labels[1].configure(
                     image=self.loaded_white_images[self.final_index_2]
