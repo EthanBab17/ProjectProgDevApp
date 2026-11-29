@@ -7,6 +7,7 @@ from casino_games.craps import Craps
 from casino_games.head_or_tail import Head_or_tail
 from casino_games.roulette import Roulette
 from casino_games.slot_machine import SlotMachine
+from casino_games.gacha import Gacha
 import random
 import pandas as pd
 import csv
@@ -185,6 +186,21 @@ class CasinoView(ctk.CTkFrame):
                 )
         self.btn_head_or_tail.grid(row=0, column=4, padx=6, pady=(0, 8))
 
+        self.btn_gacha = ctk.CTkButton(
+                    games_frame,
+                    text="PyCha™",
+                    width=240,
+                    height=225,
+                    fg_color="#181a20",
+                    hover_color="#2b313a",
+                    text_color="#eaecef",
+                    corner_radius=8,
+                    image=coin_pic,
+                    compound="top",
+                    command=self.open_gacha,
+                )
+        self.btn_gacha.grid(row=0, column=5, padx=6, pady=(0, 8))
+
         self.btn_stats = ctk.CTkButton(
                     games_frame,
                     text="Addiction™",
@@ -286,6 +302,12 @@ class CasinoView(ctk.CTkFrame):
         self.head_or_tail_view.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.head_or_tail_view.lower()
 
+        self.gacha_view = Gacha(
+            self.container_casino, self.engine, self, back_callback=self.return_menu
+        )
+        self.gacha_view.place(relx=0, rely=0, relwidth=1, relheight=1)
+        self.gacha_view.lower()
+
         self.stat_view = stat_of_addiction(
             self.container_casino, self.engine, self, back_callback=self.return_menu
         )
@@ -314,6 +336,9 @@ class CasinoView(ctk.CTkFrame):
 
     def open_head_or_tail(self):
         self.head_or_tail_view.show()
+
+    def open_gacha(self):
+        self.gacha_view.show()
 
     def open_stat(self):
         self.stat_view.show()
