@@ -7,7 +7,7 @@ from casino_games.craps import Craps
 from casino_games.head_or_tail import Head_or_tail
 from casino_games.roulette import Roulette
 from casino_games.slot_machine import SlotMachine
-from casino_games.gacha import Gacha
+from casino_games.gacha import Gacha, CollectionView
 import random
 import pandas as pd
 import csv
@@ -35,6 +35,7 @@ class CasinoView(ctk.CTkFrame):
         self.gacha_play = 0
         self.winning_gacha = 0
 
+        self.owned_cards = {}
         self.commun = 0
         self.rare = 0
         self.epic = 0
@@ -319,6 +320,13 @@ class CasinoView(ctk.CTkFrame):
         )
         self.gacha_view.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.gacha_view.lower()
+
+        self.collection_view = CollectionView(
+            self.container_casino, self.engine, self, self.gacha_view, back_callback=self.gacha_view.show,
+        )
+        self.collection_view.place(relx=0, rely=0, relwidth=1, relheight=1)
+        self.collection_view.lower()
+        self.gacha_view.collection_view = self.collection_view
 
         self.stat_view = stat_of_addiction(
             self.container_casino, self.engine, self, back_callback=self.return_menu
@@ -642,7 +650,7 @@ class stat_of_addiction(ctk.CTkFrame):
             ["Roulette",self.casino_view.roulette_play,self.casino_view.winning_roulette],
             ["Slot machine",self.casino_view.slot_machine_play,self.casino_view.winning_slot_machine],
             [
-                "gacha",
+                "Gacha_rarities",
                 self.casino_view.commun,
                 self.casino_view.rare,
                 self.casino_view.epic,
@@ -650,6 +658,10 @@ class stat_of_addiction(ctk.CTkFrame):
                 self.casino_view.secret,
             ],
         ]
+        if hasattr(self.casino_view, "gacha_view"):
+            for card_id, qty in self.casino_view.owned_cards.items():
+                if qty > 0:
+                    donnees.append(["carte", card_id, qty])
 
         with open("utilisateurs.csv", mode="w", newline="") as file:
             writer = csv.writer(file)
@@ -657,6 +669,9 @@ class stat_of_addiction(ctk.CTkFrame):
             writer.writerows(donnees)
 
     def load(self):
+        if hasattr(self.casino_view, "gacha_view"):
+            self.casino_view.owned_cards = {}
+
         try:
             with open('utilisateurs.csv', mode="r", newline='') as file:
                 reader = csv.reader(file)
@@ -694,7 +709,7 @@ class stat_of_addiction(ctk.CTkFrame):
             label_row = row[0].strip().lower()
             if label_row == "game":
                 continue
-            if label_row == "gacha" and len(row) >= 6:
+            if label_row == "Gacha_rarities" and len(row) >= 6:
                 try:
                     self.casino_view.commun = int(float(row[1]))
                     self.casino_view.rare = int(float(row[2]))
@@ -713,6 +728,15 @@ class stat_of_addiction(ctk.CTkFrame):
                     setattr(self.casino_view, win_attr, wins)
                 except ValueError:
                     pass
+            if label_row == "carte" and len(row) >= 3 and hasattr(self.casino_view, "gacha_view"):
+                try:
+                    card_id = row[1].strip()
+                    qty = int(float(row[2]))
+                    if qty > 0:
+                        self.casino_view.owned_cards[card_id] = qty
+                except ValueError:
+                    pass
+                continue
 
         """Mettre à jour l'affichage du cash dans les jeux et les graphiques"""
         if hasattr(self.casino_view, "actualize"):

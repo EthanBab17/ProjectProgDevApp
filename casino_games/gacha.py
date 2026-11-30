@@ -13,6 +13,7 @@ class Gacha(ctk.CTkFrame):
         super().__init__(master, fg_color="#0b0e11")
         self.engine = engine
         self.casino_view = casino_view
+        self.collection_view = None
         self.assets = Assets("Assets")
 
         self.single_cost = 1600
@@ -50,17 +51,31 @@ class Gacha(ctk.CTkFrame):
         }
         self.large_images = {}
         self.small_images = {}
+        self.locked_images = {}
         for rarity in self.cards.values():
             for card in rarity:
                 filename = card["image"]
                 if filename not in self.large_images:
                     path = self.assets.getAssetPath(filename)
                     with Image.open(path) as img:
+                        base_img = img.copy().convert("RGBA")
                         self.large_images[filename] = ctk.CTkImage(
-                            dark_image=img.copy(), size=(150, 210)
+                            dark_image=base_img, size=(150, 210)
                         )
                         self.small_images[filename] = ctk.CTkImage(
-                            dark_image=img.copy(), size=(85, 119)
+                            dark_image=base_img, size=(85, 119)
+                        )
+
+                        """Version non obtenu"""
+                        dark_img = base_img.copy()
+                        r, g, b, a = dark_img.split()
+                        """RGB très sombre, carte caché"""
+                        black_r = r.point(lambda _: 18)
+                        black_g = g.point(lambda _: 20)
+                        black_b = b.point(lambda _: 26)
+                        silhouette = Image.merge("RGBA", (black_r, black_g, black_b, a))
+                        self.locked_images[filename] = ctk.CTkImage(
+                            dark_image=silhouette, size=(85, 119)
                         )
 
         """En-tête"""
@@ -168,13 +183,32 @@ class Gacha(ctk.CTkFrame):
         
         cash_bar = ctk.CTkFrame(self, fg_color="#181a20", corner_radius=8)
         cash_bar.pack(side="bottom", fill="x", padx=24, pady=(8, 16))
+
+        cash_bar.grid_columnconfigure(0, weight=1, uniform="size")
+        cash_bar.grid_columnconfigure(1, weight=0)
+        cash_bar.grid_columnconfigure(2, weight=1, uniform="size")
+
         self.user_cash = ctk.CTkLabel(
             cash_bar,
             text="",
             font=("Arial", 18, "bold"),
             text_color="#0ecb81",
         )
-        self.user_cash.pack(pady=10)
+        self.user_cash.grid(row=0, column=1, pady=10)
+
+        self.btn_collection = ctk.CTkButton(
+            cash_bar,
+            text="Ma collection™",
+            width=180,
+            height=36,
+            fg_color="#181a20",
+            hover_color="#2b313a",
+            text_color="#0ecb81",
+            corner_radius=8,
+            command=self.open_collection,
+        )
+        self.btn_collection.grid(row=0, column=2, sticky="e", padx=(0, 14), pady=10)
+        
         self.update_cash_display()
 
     def pull(self, count: int):
@@ -224,6 +258,8 @@ class Gacha(ctk.CTkFrame):
         setattr(self.casino_view, attribute, getattr(self.casino_view, attribute) + 1)
 
         card = random.choice(self.cards[rarity_obj["name"]])
+        card_id = card["id"]
+        self.casino_view.owned_cards[card_id] = self.casino_view.owned_cards.get(card_id, 0) + 1
         return {
             **card,
             "rarity": rarity_obj["name"],
@@ -289,6 +325,10 @@ class Gacha(ctk.CTkFrame):
             )
             self.casino_view.gacha_play += 10
 
+    def open_collection(self):
+        if self.collection_view is not None:
+            self.collection_view.show()
+
     def show(self):
         self.update_cash_display()
         self.tkraise()
@@ -299,3 +339,132 @@ class Gacha(ctk.CTkFrame):
             cash = self.engine.database.getPath(f"cash:{self.engine.username}")
         self.user_cash.configure(text=f"⭐ {cash} $ ⭐")
         self.update_idletasks()
+
+
+class CollectionView(ctk.CTkFrame):
+    def __init__(self, master, engine, casino_view, gacha_view, back_callback=None):
+        super().__init__(master, fg_color="#0b0e11")
+        self.engine = engine
+        self.casino_view = casino_view
+        self.gacha_view = gacha_view
+
+        # En-tête
+        header = ctk.CTkFrame(self, fg_color="transparent")
+        header.pack(fill="x", padx=28, pady=(18, 8))
+
+        if back_callback:
+            ctk.CTkButton(
+                header,
+                text="Retour Gacha",
+                command=back_callback,
+                width=120,
+                height=35,
+                fg_color="gray30",
+                hover_color="gray40",
+            ).pack(side="left")
+
+        ctk.CTkLabel(
+            header,
+            text="CASINO  /  GACHA  /  COLLECTION",
+            text_color="#848e9c",
+            font=("Arial", 12, "bold"),
+        ).pack(side="right", pady=6)
+
+        ctk.CTkLabel(
+            self,
+            text="CARTES OBTENUES",
+            text_color="#eaecef",
+            font=("Arial", 20, "bold"),
+        ).pack(pady=(6, 8))
+
+        self.scroll = ctk.CTkScrollableFrame(
+            self, fg_color="#181a20", corner_radius=10
+        )
+        self.scroll.pack(fill="both", expand=True, padx=32, pady=(0, 12))
+
+        """Cash en bas"""
+        cash_bar = ctk.CTkFrame(self, fg_color="#181a20", corner_radius=8)
+        cash_bar.pack(side="bottom", fill="x", padx=24, pady=(8, 16))
+        self.user_cash = ctk.CTkLabel(
+            cash_bar,
+            text="",
+            font=("Arial", 18, "bold"),
+            text_color="#0ecb81",
+        )
+        self.user_cash.pack(pady=10)
+
+    def _rebuild_cards(self):
+        for widget in self.scroll.winfo_children():
+            widget.destroy()
+
+        rarity_colors = {r["name"]: r["color"] for r in self.gacha_view.rarity}
+
+        """Carte ordonnées avec carte noir pour les carte pas encore eu"""
+        ordered_cards = []
+        for rarity_name, card_list in self.gacha_view.cards.items():
+            for c in card_list:
+                ordered_cards.append({**c, "rarity": rarity_name})
+
+        for idx, card in enumerate(ordered_cards):
+            cid = card["id"]
+            qty = self.casino_view.owned_cards.get(cid, 0)
+            is_owned = qty > 0
+
+            row = idx // 4
+            col = idx % 4
+
+            border_col = rarity_colors.get(card["rarity"], "#eaecef") if is_owned else "#2b313a"
+            header_text = (
+                f"{card['rarity'].upper()}  •  x{qty}"
+                if is_owned
+                else f"{card['rarity'].upper()}  •  x0"
+            )
+            header_color = rarity_colors.get(card["rarity"], "#eaecef") if is_owned else "#5e6673"
+            img = (
+                self.gacha_view.small_images[card["image"]]
+                if is_owned
+                else self.gacha_view.locked_images[card["image"]]
+            )
+            title_text = card["name"] if is_owned else "???"
+            title_color = "#eaecef" if is_owned else "#5e6673"
+
+            box = ctk.CTkFrame(
+                self.scroll,
+                fg_color="#0b0e11",
+                corner_radius=10,
+                border_width=2,
+                border_color=border_col,
+            )
+            box.grid(row=row, column=col, padx=10, pady=10, sticky="n")
+
+            ctk.CTkLabel(
+                box,
+                text=header_text,
+                text_color=header_color,
+                font=("Arial", 11, "bold"),
+            ).pack(pady=(8, 4), padx=10)
+
+            ctk.CTkLabel(
+                box,
+                text="",
+                image=img,
+            ).pack(padx=10, pady=4)
+
+            ctk.CTkLabel(
+                box,
+                text=title_text,
+                text_color=title_color,
+                font=("Arial", 12, "bold"),
+                wraplength=130,
+            ).pack(pady=(2, 10), padx=8)
+
+    def update_cash_display(self, cash=None):
+        if cash is None:
+            cash = self.engine.database.getPath(f"cash:{self.engine.username}")
+        self.user_cash.configure(text=f"⭐ {cash} $ ⭐")
+        self.update_idletasks()
+
+    def show(self):
+        self._rebuild_cards()
+        self.update_cash_display()
+        self.tkraise()

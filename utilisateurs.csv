@@ -1,9 +1,16 @@
-cash,506000
+cash,384000.0
 game,play,win
-Black Jack,28,12
-Craps,12,1
-Gacha,330,0
-Head or tail,17,9
-Roulette,6,4
-Slot machine,8,1
-gacha,211,90,20,9,0
+Black Jack,2,1
+Craps,6,1
+Gacha,60,0
+Head or tail,10,4
+Roulette,2,1
+Slot machine,8,0
+Gacha_rarities,38,16,5,1,0
+carte,e2,3
+carte,r1,9
+carte,c2,14
+carte,r2,7
+carte,c1,24
+carte,e1,2
+carte,l1,1
