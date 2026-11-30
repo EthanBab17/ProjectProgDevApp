@@ -15,6 +15,16 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import matplotlib.pyplot as plt
 from assets import Assets
 
+import sys
+from pathlib import Path
+
+def get_base_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent
+
+CSV_PATH = get_base_dir() / "utilisateurs.csv"
+
 
 class CasinoView(ctk.CTkFrame):
     def __init__(self, master, controller, engine):
@@ -675,7 +685,7 @@ class stat_of_addiction(ctk.CTkFrame):
                 if qty > 0:
                     donnees.append(["carte", card_id, qty])
 
-        with open("utilisateurs.csv", mode="w", newline="") as file:
+        with open(CSV_PATH, mode="w", newline="") as file:
             writer = csv.writer(file)
             writer.writerow(["cash",cash])
             writer.writerows(donnees)
@@ -685,7 +695,7 @@ class stat_of_addiction(ctk.CTkFrame):
             self.casino_view.owned_cards = {}
 
         try:
-            with open('utilisateurs.csv', mode="r", newline='') as file:
+            with open(CSV_PATH, mode="r", newline='') as file:
                 reader = csv.reader(file)
                 rows = [row for row in reader if row]
         except FileNotFoundError:
