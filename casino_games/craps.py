@@ -1,3 +1,5 @@
+"""Basé sur le jeu de casino, le craps"""
+"""https://fr.wikipedia.org/wiki/Craps"""
 from __future__ import annotations
 import customtkinter as ctk
 import tkinter as tk

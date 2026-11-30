@@ -1,3 +1,5 @@
+"""Basé sur le jeu de casino, le black jack"""
+"""https://fr.wikipedia.org/wiki/Blackjack_(jeu)"""
 from __future__ import annotations
 import customtkinter as ctk
 import tkinter as tk

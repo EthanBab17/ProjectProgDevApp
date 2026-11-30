@@ -1,3 +1,5 @@
+"""Basé sur le jeu de hasard, pile ou face"""
+"""https://fr.wikipedia.org/wiki/Pile_ou_face"""
 from __future__ import annotations
 import customtkinter as ctk
 import tkinter as tk

@@ -1,5 +1,5 @@
 """OPTIONNEL"""
-
+"""Basé sur le type de jeu Gacha"""
 from __future__ import annotations
 import customtkinter as ctk
 import tkinter as tk
