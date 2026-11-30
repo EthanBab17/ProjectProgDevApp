@@ -276,13 +276,25 @@ class CasinoView(ctk.CTkFrame):
 
         ctk.CTkLabel(
             games_frame,
-            text="",
+            text="Découvrez PyTail, le simulateur de lancer de pièce ultra-réaliste, fièrement développé par des chômeurs ! " \
+            "Mettez votre chance à l'épreuve avec deux des monnaies les plus célèbres au monde : le dollar côté face, le bitcoin côté pile.",
             text_color="#848e9c",
             font=("Arial", 13),
             width=240,
             wraplength=230,
             justify="center",
                 ).grid(row=1, column=4, padx=6, sticky="n")
+
+        ctk.CTkLabel(
+            games_frame,
+            text="En manque de dopamine? Venez tenter votre chance dans ce jeu où la chance est l'unique qualité nécessaire." \
+            "Soyez prêt à devenir accro a cette dose de dopamine constante",
+            text_color="#848e9c",
+            font=("Arial", 13),
+            width=240,
+            wraplength=230,
+            justify="center",
+                ).grid(row=1, column=5, padx=6, sticky="n")
 
         """ Initialisation SlotMachine arrière-plan """
         self.roulette_view = Roulette(
@@ -709,7 +721,7 @@ class stat_of_addiction(ctk.CTkFrame):
             label_row = row[0].strip().lower()
             if label_row == "game":
                 continue
-            if label_row == "Gacha_rarities" and len(row) >= 6:
+            if label_row == "gacha_rarities" and len(row) >= 6:
                 try:
                     self.casino_view.commun = int(float(row[1]))
                     self.casino_view.rare = int(float(row[2]))
