@@ -32,6 +32,14 @@ class CasinoView(ctk.CTkFrame):
         self.winning_black_jack = 0
         self.head_or_tail_play = 0
         self.winning_head_or_tail = 0
+        self.gacha_play = 0
+        self.winning_gacha = 0
+
+        self.commun = 0
+        self.rare = 0
+        self.epic = 0
+        self.legendary = 0
+        self.secret = 0
 
         self.casino_frames = {}
         self.assets = Assets("Assets")
@@ -94,6 +102,10 @@ class CasinoView(ctk.CTkFrame):
             )
             coin_pic = ctk.CTkImage(
                 Image.open(self.assets.getAssetPath("coin.png")),
+                size=(180, 180),
+            )
+            gacha_pic = ctk.CTkImage(
+                Image.open(self.assets.getAssetPath("summon.png")),
                 size=(180, 180),
             )
             addiction_pic = ctk.CTkImage(
@@ -195,7 +207,7 @@ class CasinoView(ctk.CTkFrame):
                     hover_color="#2b313a",
                     text_color="#eaecef",
                     corner_radius=8,
-                    image=coin_pic,
+                    image=gacha_pic,
                     compound="top",
                     command=self.open_gacha,
                 )
@@ -408,7 +420,7 @@ class stat_of_addiction(ctk.CTkFrame):
         games = self._get_games_stats()
         num_donut_rows = max(1, (len(games) + 1) // 2)
 
-        for r in range(num_donut_rows):
+        for r in range(num_donut_rows + 1):
             self.graphs_frame.grid_rowconfigure(r, weight=1)
 
         self.fig_games, self.ax_games = plt.subplots(figsize=(6, 4), facecolor="#0b0e11")
@@ -442,19 +454,32 @@ class stat_of_addiction(ctk.CTkFrame):
             self.axes[key] = ax
             self.canvases[key] = canvas
 
+        gacha_row = num_donut_rows
+        self.fig_gacha, self.ax_gacha = plt.subplots(figsize=(3.5, 3.0), facecolor="#0b0e11")
+        self.canvas_gacha = FigureCanvasTkAgg(self.fig_gacha, master=self.graphs_frame)
+        self.canvas_gacha.get_tk_widget().grid(
+            row=gacha_row,
+            column=2,
+            columnspan=2,
+            padx=10,
+            pady=10,
+            sticky="nsew",
+        )
+
     def graph_of_play(self):
-        game_name = ["Roulette", "Machine à sous", "Craps", "Black Jack","Pile ou Face"]
+        game_name = ["Roulette", "Machine à sous", "Craps", "Black Jack","Pile ou Face", "Gacha"]
         played_game = [
             self.casino_view.roulette_play,
             self.casino_view.slot_machine_play,
             self.casino_view.craps_play,
             self.casino_view.black_jack_play,
             self.casino_view.head_or_tail_play,
+            self.casino_view.gacha_play
         ]
 
         self.ax_games.clear()
         self.ax_games.set_facecolor("#0b0e11")
-        self.ax_games.bar(game_name, played_game, color=("#a30fed", "#3b0fed", "#0f82ed","#0CBAE6","#0CE6E2"))
+        self.ax_games.bar(game_name, played_game, color=("#a30fed", "#3b0fed", "#0f82ed","#0CBAE6","#0CE6E2","#0CE6AF"))
         self.ax_games.set_title("Nombre de parties lancées", color="white")
         self.ax_games.set_xlabel("Jeux", color="white")
         self.ax_games.tick_params(colors="white")
@@ -542,15 +567,88 @@ class stat_of_addiction(ctk.CTkFrame):
             ax.tick_params(colors="white")
             canvas.draw()
 
+    def graph_of_gacha(self):
+        labels = ["Commun", "Rare", "Épique", "Légendaire", "Secrète"]
+        counts = [
+            max(0, self.casino_view.commun),
+            max(0, self.casino_view.rare),
+            max(0, self.casino_view.epic),
+            max(0, self.casino_view.legendary),
+            max(0, self.casino_view.secret),
+        ]
+        colors = ["#9ca3af", "#3b82f6", "#a855f7", "#f59e0b", "#f55d0b"]
+
+        ax = self.ax_gacha
+        canvas = self.canvas_gacha
+
+        ax.clear()
+        ax.set_facecolor("#0b0e11")
+        
+        total = sum(counts)
+        if total == 0:
+            ax.pie(
+                [1],
+                wedgeprops={"width": 0.4},
+                colors=["#525457"],
+            )
+            ax.text(
+                0,
+                0,
+                "Aucun tirage",
+                ha="center",
+                va="center",
+                color="white",
+                fontsize=10,
+                fontweight="bold",
+            )
+        else:
+            filtered = [
+                (l, c, col) for l, c, col in zip(labels, counts, colors) if c > 0
+            ]
+            f_labels, f_counts, f_colors = zip(*filtered)
+
+            ax.pie(
+                f_counts,
+                labels=None,
+                startangle=90,
+                wedgeprops={"width": 0.4},
+                colors=f_colors,
+            )
+
+            legend_labels = [
+                f"{l} ({c / total * 100:.2f}%)" for l, c in zip(f_labels, f_counts)
+            ]
+            ax.legend(
+                legend_labels,
+                loc="center left",
+                bbox_to_anchor=(1.0, 0.5),
+                frameon=False,
+                labelcolor="white",
+                fontsize=9,
+            )
+            self.fig_gacha.subplots_adjust(right=0.68)
+
+        ax.set_title("Gacha — Répartition des raretés", color="white")
+        canvas.draw()
+
     def save(self):
         cash = self.engine.database.getPath(f"cash:{self.engine.username}")
         donnees = [
             ["game","play","win"],
             ["Black Jack", self.casino_view.black_jack_play, self.casino_view.winning_black_jack],
             ["Craps", self.casino_view.craps_play, self.casino_view.winning_craps],
+            ["Gacha",self.casino_view.gacha_play, self.casino_view.winning_gacha],
             ["Head or tail",self.casino_view.head_or_tail_play,self.casino_view.winning_head_or_tail],
             ["Roulette",self.casino_view.roulette_play,self.casino_view.winning_roulette],
             ["Slot machine",self.casino_view.slot_machine_play,self.casino_view.winning_slot_machine],
+            [
+                "gacha",
+                self.casino_view.commun,
+                self.casino_view.rare,
+                self.casino_view.epic,
+                self.casino_view.legendary,
+                self.casino_view.secret,
+            ],
         ]
 
         with open("utilisateurs.csv", mode="w", newline="") as file:
@@ -584,19 +682,30 @@ class stat_of_addiction(ctk.CTkFrame):
         game_map = {
             "black jack": ("black_jack_play", "winning_black_jack"),
             "craps": ("craps_play", "winning_craps"),
+            "gacha": ("gacha_play","winning_gacha"),
             "head or tail": ("head_or_tail_play", "winning_head_or_tail"),
             "roulette": ("roulette_play", "winning_roulette"),
             "slot machine": ("slot_machine_play", "winning_slot_machine"),
         }
 
         for row in game_rows:
-            if len(row) < 3:
+            if not row:
                 continue
-            game_name = row[0].strip().lower()
-            if game_name == "game":
+            label_row = row[0].strip().lower()
+            if label_row == "game":
                 continue
-            if game_name in game_map:
-                play_attr, win_attr = game_map[game_name]
+            if label_row == "gacha" and len(row) >= 6:
+                try:
+                    self.casino_view.commun = int(float(row[1]))
+                    self.casino_view.rare = int(float(row[2]))
+                    self.casino_view.epic = int(float(row[3]))
+                    self.casino_view.legendary = int(float(row[4]))
+                    self.casino_view.secret = int(float(row[5]))
+                except ValueError:
+                    pass
+                continue
+            if len(row) >= 3 and label_row in game_map:
+                play_attr, win_attr = game_map[label_row]
                 try:
                     plays = int(float(row[1]))
                     wins = int(float(row[2]))
@@ -618,12 +727,15 @@ class stat_of_addiction(ctk.CTkFrame):
             self.casino_view.roulette_view.update_cash_display()
         if hasattr(self.casino_view, "slot_view"):
             self.casino_view.slot_view.update_cash_display()
+        if hasattr(self.casino_view, "gacha_view"):
+            self.casino_view.gacha_view.update_cash_display()
 
         self.refresh_graph()
 
     def refresh_graph(self):
         self.graph_of_play()
         self.graph_of_win()
+        self.graph_of_gacha()
 
     def show(self):
         self.refresh_graph()
