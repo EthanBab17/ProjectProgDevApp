@@ -1,5 +1,3 @@
-"""OPTIONNEL"""
-"""Basé sur le type de jeu Gacha"""
 from __future__ import annotations
 import customtkinter as ctk
 import tkinter as tk
@@ -7,6 +5,9 @@ from PIL import Image
 from engine import Engine
 import random
 from assets import Assets
+
+"""OPTIONNEL"""
+"""Basé sur le type de jeu Gacha"""
 
 class Gacha(ctk.CTkFrame):
     def __init__(self, master, engine, casino_view:CasinoView, back_callback=None):

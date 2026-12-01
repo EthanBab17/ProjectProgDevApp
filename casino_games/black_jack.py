@@ -1,5 +1,3 @@
-"""Basé sur le jeu de casino, le black jack"""
-"""https://fr.wikipedia.org/wiki/Blackjack_(jeu)"""
 from __future__ import annotations
 import customtkinter as ctk
 import tkinter as tk
@@ -7,6 +5,9 @@ from PIL import Image
 from engine import Engine
 import random
 from assets import Assets
+
+"""Basé sur le jeu de casino, le black jack"""
+"""https://fr.wikipedia.org/wiki/Blackjack_(jeu)"""
 
 class BlackJack(ctk.CTkFrame):
     def __init__(self, master, engine, casino_view:CasinoView, back_callback=None):
